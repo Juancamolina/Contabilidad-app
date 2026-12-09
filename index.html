@@ -654,8 +654,8 @@ U.forEach(u=>u.ls.forEach(l=>l.ex.forEach((e,i)=>{e.k=l.id+':'+i;EX[e.k]=e;EXU[e
 const SEQ=U.flatMap(u=>[...u.ls.map(l=>l.id),u.id+'c',u.id+'r']);
 const LES={};U.forEach(u=>{u.ls.forEach(l=>LES[l.id]={...l,u});LES[u.id+'c']={id:u.id+'c',t:'Cofre sorpresa',u,chest:true};LES[u.id+'r']={id:u.id+'r',t:'Repaso de la unidad',u,review:true}});
 const nm=()=>esc(S.name||'amiga');
-const tpl=s=>esc(s).replace(/\{n\}/g,nm());
-const tplH=s=>s.replace(/\{n\}/g,nm());
+const tpl=s=>esc(s).replace(/\{n\}/g,()=>nm());
+const tplH=s=>s.replace(/\{n\}/g,()=>nm());
 const tday=()=>S.days[today()]||0;
 const streakNow=()=>(S.last===today()||S.last===today(ago(1)))?S.streak:0;
 let tab='map';
@@ -966,7 +966,7 @@ function finish(){
     const first=!S.done[L.id];S.done[L.id]=Math.max(S.done[L.id]||0,stars);S.lucas+=luc;if(perfect)S.perf++;
     msg=first?'Se desbloqueó el siguiente nivel.':'Repasar también suma experiencia.';
   }
-  addXp(xp);bumpStreak();S.cmax=Math.max(S.cmax||0,L.cmax);save();head();
+  L.fin=true;addXp(xp);bumpStreak();S.cmax=Math.max(S.cmax||0,L.cmax);save();head();
   const nb=earned().filter(b=>!before.includes(b));
   const goalHit=g0<S.goal&&tday()>=S.goal;
   const allDone=SEQ.every(id=>S.done[id]);
@@ -1003,7 +1003,7 @@ function tickFlash(){
 function endFlash(){
   clearInterval(L.tm);L.tm=null;
   const before=earned(),rec=L.score>S.best;S.best=Math.max(S.best,L.score);
-  const xp=Math.max(2,L.score);addXp(xp);bumpStreak();S.hearts=Math.min(HMAX,S.hearts+1);save();head();
+  L.fin=true;const xp=Math.max(2,L.score);addXp(xp);bumpStreak();S.hearts=Math.min(HMAX,S.hearts+1);save();head();
   const nb=earned().filter(b=>!before.includes(b));
   $('#lbody').innerHTML=`${rec?confetti():''}<div class="end">${duo('happy','happy')}<h2>${rec?'¡Nuevo récord!':'¡Se acabó el tiempo!'}</h2><div class="tiles" style="width:100%"><div class="tile gx"><b id="xpc">+0</b><span>XP</span></div><div class="tile gp"><b>${L.score}</b><span>aciertos</span></div><div class="tile gt"><b>${S.best}</b><span>récord</span></div></div>${nb.map(b=>`<div class="note">Nueva insignia: ${esc(b)}</div>`).join('')}<p class="muted">Ganaste un corazón por practicar.</p></div>`;
   countUp($('#xpc'),xp);foot(`<button class="btn" data-act="exit">Continuar</button>`);sfx('done');
@@ -1030,10 +1030,10 @@ function guide(ui){
   modal(`<div class="gtxt"><small class="muted" style="font-weight:900">GUÍA · UNIDAD ${ui+1}</small><h2 style="margin-top:2px">${tpl(u.t)}</h2>${u.ls.map(l=>`<h3>${tpl(l.intro.h)}</h3><ul>${l.intro.li.map(x=>`<li>${tplH(x)}</li>`).join('')}</ul>`).join('')}</div><button class="btn" data-m="close">Entendido</button>`);
 }
 function exitLesson(){
-  if(L&&L.tm)clearInterval(L.tm);
+  if(L&&L.tm)clearInterval(L.tm);const fin=!!(L&&L.fin);
   $('#ls').hidden=true;document.querySelectorAll('.sheet,.runner,.ctoast').forEach(s=>s.remove());$('#lbody').style.paddingBottom='';L=null;render();
   if(tab==='map'){const c=curId();const n=c&&document.getElementById('n-'+c);if(n){n.scrollIntoView({block:'center'});n.classList.add('pop')}}
-  if(window.avisosTrasLeccion)setTimeout(avisosTrasLeccion,700);
+  if(fin&&window.avisosTrasLeccion)setTimeout(avisosTrasLeccion,700);
 }
 /* ===== arrastrar y deslizar ===== */
 let drag=null;
@@ -1133,6 +1133,7 @@ function start(data){
   if(!S.started)welcome();
   const c=curId();const n=c&&document.getElementById('n-'+c);if(n)n.scrollIntoView({block:'center'});
   setInterval(()=>{if($('#ls').hidden)head()},30000);
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
 }
 document.addEventListener('touchstart',()=>{},{passive:true});
 document.addEventListener('gesturestart',ev=>{if(L)ev.preventDefault()});
