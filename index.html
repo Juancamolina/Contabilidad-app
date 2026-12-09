@@ -659,6 +659,7 @@ const tplH=s=>s.replace(/\{n\}/g,nm());
 const tday=()=>S.days[today()]||0;
 const streakNow=()=>(S.last===today()||S.last===today(ago(1)))?S.streak:0;
 let tab='map';
+window.FC={get S(){return S},today:()=>today(),nm:()=>nm(),modal:h=>modal(h),facu:(m,h)=>facu(m,h)};
 function regen(){
   if(S.hearts>=HMAX){S.hearts=HMAX;return}
   const n=Math.floor((Date.now()-S.hts)/HREG);
@@ -666,7 +667,7 @@ function regen(){
 }
 const nextHeart=()=>{const ms=Math.max(0,HREG-(Date.now()-S.hts));const m=Math.floor(ms/60000),s=Math.floor(ms%60000/1000);return `${m}:${String(s).padStart(2,'0')}`};
 function addXp(n){S.xp+=n;const t=today();S.days[t]=(S.days[t]||0)+n;const ks=Object.keys(S.days).sort();while(ks.length>60)delete S.days[ks.shift()]}
-function bumpStreak(){const t=today();if(S.last!==t){S.streak=S.last===today(ago(1))?S.streak+1:1;S.last=t;S.smax=Math.max(S.smax||0,S.streak)}}
+function bumpStreak(){const t=today();if(S.last!==t){S.streak=S.last===today(ago(1))?S.streak+1:1;S.last=t;S.smax=Math.max(S.smax||0,S.streak);if(window.avisosPing)setTimeout(()=>{save();avisosPing(true)},400)}}
 function head(){
   regen();
   $('#sStreak').textContent=streakNow();$('#sLucas').textContent=S.lucas;$('#sHearts').textContent=S.hearts;
@@ -744,7 +745,9 @@ function renderMe(){
   <div class="card"><b>Esta semana</b>${weekHtml()}</div>
   <div class="card"><b>Insignias · ${eb.length}/${BADGES.length}</b><div class="bdgs">${BADGES.map(b=>`<div class="bdg ${eb.includes(b[0])?'on':''}" style="--c:${b[2]};--s:${b[3]}"><i>${IC.medal}</i><b>${b[0]}</b>${b[1]}</div>`).join('')}</div></div>
   <div class="card"><label for="nmIn"><b>Tu nombre</b></label><input class="inp" id="nmIn" value="${nm()}" maxlength="24" style="margin-top:8px"><p style="margin:14px 0 0"><b>Meta diaria</b></p><div class="chips">${[[10,'Relajada'],[20,'Normal'],[30,'Seria'],[50,'Intensa']].map(([v,t])=>`<button class="chip ${S.goal===v?'on':''}" data-goal="${v}">${t} · ${v} XP</button>`).join('')}</div><label class="sw" style="margin-top:8px"><span>Sonidos y vibración</span><input type="checkbox" id="snd" ${S.sound?'checked':''}></label><p class="muted" style="margin:4px 0 0;font-size:14px">Tu avance se guarda en este teléfono.</p></div>
+  <div id="avisosCard"></div>
   <button class="btn ghost" id="reset">Reiniciar avance</button><p class="muted" style="text-align:center;font-size:14px;margin-top:22px">Hecha con cariño para ${nm()}.</p>`;
+  if(window.avisosCard)avisosCard();
 }
 function render(){head();document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
   if(tab==='map')renderMap();else if(tab==='prac')renderPrac();else if(tab==='glo')renderGlo();else renderMe();}
@@ -1030,6 +1033,7 @@ function exitLesson(){
   if(L&&L.tm)clearInterval(L.tm);
   $('#ls').hidden=true;document.querySelectorAll('.sheet,.runner,.ctoast').forEach(s=>s.remove());$('#lbody').style.paddingBottom='';L=null;render();
   if(tab==='map'){const c=curId();const n=c&&document.getElementById('n-'+c);if(n){n.scrollIntoView({block:'center'});n.classList.add('pop')}}
+  if(window.avisosTrasLeccion)setTimeout(avisosTrasLeccion,700);
 }
 /* ===== arrastrar y deslizar ===== */
 let drag=null;
@@ -1137,5 +1141,6 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 }
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+<script src="avisos.js?v=1"></script>
 </body>
 </html>
