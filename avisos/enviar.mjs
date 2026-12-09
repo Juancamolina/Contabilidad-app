@@ -12,8 +12,10 @@ const PRUEBA = process.env.PRUEBA === 'true';
 const ZONA = 'America/Santiago';
 const URL_APP = 'https://juancamolina.github.io/Contabilidad-app/';
 
-if (!PRIV) { console.log('Falta el secreto VAPID_PRIVATE: no se manda nada.'); process.exit(0); }
-webpush.setVapidDetails(URL_APP, PUB, PRIV);
+function diag(t) { try { fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(path.join(DIR, 'ultimo.txt'), new Date().toISOString() + '\n' + t + '\n'); } catch (e) {} console.log(t); }
+if (!PRIV) { diag('Falta el secreto VAPID_PRIVATE: no se manda nada.'); process.exit(0); }
+try { webpush.setVapidDetails(URL_APP, PUB, PRIV); }
+catch (e) { diag(`Clave VAPID_PRIVATE no válida (largo ${PRIV.length}, ${/^[A-Za-z0-9_-]+$/.test(PRIV) ? 'solo base64url' : 'tiene caracteres extra'}): ${e.message}`); process.exit(0); }
 
 const b64u = s => Buffer.from(s.replace(/-/g, '+').replace(/_/g, '/'), 'base64');
 const sha = b => crypto.createHash('sha256').update(b).digest();
@@ -163,4 +165,4 @@ async function main() {
   console.log(`Hoy ${hoy} ${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')} Chile · teléfonos: ${Object.keys(st.devs).length}`);
   log.forEach(l => console.log(l));
 }
-main().catch(e => { console.error(e); process.exit(1); });
+main().catch(e => { diag('Error: ' + (e && e.stack || e)); process.exit(0); });
